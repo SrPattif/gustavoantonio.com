@@ -1,15 +1,16 @@
 const projects = [
   {
     id: 1,
+    featured: true,
     title: "Integração de vendas",
     shortDescription:
       "Microsserviço para integrar dados de vendas do PDV com o ERP TOTVS Protheus.",
     fullDescription:
       "<p>Integração entre PDV e TOTVS Protheus em .NET. O registro de vendas passou da madrugada seguinte para até 40 minutos após a emissão.</p><p>Atuei no desenvolvimento dos microsserviços, na modelagem em SQL Server e no provisionamento de Azure Functions e Service Bus com Terraform. Implementei validações fiscais, rollback, cancelamento de vendas e consultas ao Protheus.</p>",
     images: [
-      "./assets/projects/sales/fluxo_integracao.png",
-      "./assets/projects/sales/ciclo_de_vida.png",
-      "./assets/projects/sales/banco_de_dados.jpeg",
+      "./assets/projects/sales/fluxo-principal.png",
+      "./assets/projects/sales/cancelamento.png",
+      "./assets/projects/sales/redes-de-seguranca.png",
     ],
   },
   {
@@ -40,5 +41,15 @@ const projects = [
       "./assets/projects/timetracking/service_bus.png",
       "./assets/projects/timetracking/banco_de_dados.png",
     ],
+  },
+  {
+    id: 5,
+    featured: true,
+    title: "CodingAgent",
+    shortDescription:
+      "Agente autônomo que transforma tarefas do Jira em pull requests prontos para revisão.",
+    fullDescription:
+      "<p>Plataforma que leva tarefas do Jira até pull requests prontos para revisão, executando o Claude Code em containers isolados.</p><p>Cada tarefa marcada como pronta passa por uma triagem com LLM: ela avalia se dá para implementar sem intervenção humana, escolhe o repositório e o modelo mais adequado e comenta a decisão no card. As tarefas aprovadas viram jobs no Azure Container Apps, orquestrados por Azure Functions e Service Bus. O agente clona o repositório, segue as skills e regras do time e abre o PR.</p><p>O mesmo motor revisa pull requests (bugs, segurança e padrões), com um segundo LLM filtrando os achados antes da publicação, e resolve os comentários deixados pelos revisores. Um painel em Angular com login Microsoft Entra ID acompanha execuções, logs em tempo real, consumo de tokens e custo por modelo.</p>",
+    images: ["./assets/projects/codingagent/fluxo.png"],
   },
 ];

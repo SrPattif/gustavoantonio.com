@@ -134,6 +134,23 @@
         <div class="project-grid">
           <article class="project-card">
             <div class="project-tags">
+              <span>.NET</span><span>Azure</span><span>Agentes de IA</span>
+            </div>
+            <h3>CodingAgent</h3>
+            <p>
+              Agente autônomo que transforma tarefas do Jira em pull requests
+              prontos para revisão.
+            </p>
+            <button
+              aria-label="Ver detalhes de CodingAgent"
+              class="project-open"
+              data-project-id="5"
+            >
+              Ver detalhes <span aria-hidden="true">↗</span>
+            </button>
+          </article>
+          <article class="project-card">
+            <div class="project-tags">
               <span>.NET</span><span>Azure</span><span>Terraform</span>
             </div>
             <h3>Integração de vendas</h3>
@@ -355,7 +372,7 @@
         </button>
         <div class="gallery-bar">
           <span aria-live="polite" id="image-counter"></span
-          ><span>Clique na imagem para ampliar</span>
+          ><span>Clique na imagem para ampliar e dar zoom</span>
           <div>
             <button
               aria-label="Imagem anterior"
@@ -376,13 +393,46 @@
       <div id="modal-description"></div>
     </dialog>
     <dialog aria-label="Imagem ampliada do projeto" id="fullscreen-modal">
-      <button
-        aria-label="Fechar imagem ampliada"
-        class="icon-button"
-        id="close-fullscreen-btn"
-      >
-        ✕</button
-      ><img alt="" id="fullscreen-image" />
+      <div class="viewer-toolbar">
+        <span class="viewer-hint"
+          >Role ou use a pinça para dar zoom · arraste para mover · clique duplo
+          aproxima</span
+        >
+        <div>
+          <button
+            aria-label="Imagem anterior"
+            class="icon-button"
+            id="fs-prev-btn"
+          >
+            ←</button
+          ><button
+            aria-label="Próxima imagem"
+            class="icon-button"
+            id="fs-next-btn"
+          >
+            →</button
+          ><button aria-label="Diminuir zoom" class="icon-button" id="zoom-out-btn">
+            −</button
+          ><button
+            aria-label="Ajustar à tela"
+            class="icon-button viewer-level"
+            id="zoom-fit-btn"
+          >
+            100%</button
+          ><button aria-label="Aumentar zoom" class="icon-button" id="zoom-in-btn">
+            +</button
+          ><button
+            aria-label="Fechar imagem ampliada"
+            class="icon-button"
+            id="close-fullscreen-btn"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+      <div class="viewer" id="viewer">
+        <img alt="" draggable="false" id="fullscreen-image" />
+      </div>
     </dialog>
   </body>
 </html>

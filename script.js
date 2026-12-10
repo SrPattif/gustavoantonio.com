@@ -84,6 +84,24 @@ const sectionObserver = new IntersectionObserver(
 document
   .querySelectorAll("main section[id]")
   .forEach((section) => sectionObserver.observe(section));
+// Projects flagged `featured: true` in projects.js move to the top with a badge.
+const projectGrid = document.querySelector(".project-grid");
+projectGrid.querySelectorAll(".project-open").forEach((button) => {
+  const project = projects.find(
+    (item) => item.id === Number(button.dataset.projectId),
+  );
+  if (!project?.featured) return;
+  const card = button.closest(".project-card");
+  const badge = document.createElement("span");
+  badge.className = "featured-badge";
+  badge.textContent = "Destaque";
+  card.classList.add("is-featured");
+  card.prepend(badge);
+});
+[...projectGrid.querySelectorAll(".is-featured")]
+  .reverse()
+  .forEach((card) => projectGrid.prepend(card));
+
 // Native dialogs contain focus, support Escape and restore focus on close.
 const modal = document.querySelector("#project-modal");
 const fullscreen = document.querySelector("#fullscreen-modal");
@@ -135,10 +153,152 @@ next.addEventListener("click", () => {
   imageIndex = (imageIndex + 1) % activeProject.images.length;
   updateImage();
 });
-document.querySelector("#expand-image").addEventListener("click", () => {
-  fullscreenImage.src = modalImage.src;
+// Zoomable image viewer: wheel, pinch, drag and double click, no dependencies.
+const viewer = document.querySelector("#viewer");
+const zoomLevel = document.querySelector("#zoom-fit-btn");
+const fullscreenPrevious = document.querySelector("#fs-prev-btn");
+const fullscreenNext = document.querySelector("#fs-next-btn");
+const view = { scale: 1, x: 0, y: 0, fit: 1 };
+const pointers = new Map();
+let pinch = null;
+
+function applyView() {
+  fullscreenImage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+  zoomLevel.textContent = `${Math.round((view.scale / view.fit) * 100)}%`;
+}
+function clampView() {
+  const { width, height } = viewer.getBoundingClientRect();
+  const imageWidth = fullscreenImage.naturalWidth * view.scale;
+  const imageHeight = fullscreenImage.naturalHeight * view.scale;
+  view.x =
+    imageWidth <= width
+      ? (width - imageWidth) / 2
+      : Math.min(0, Math.max(width - imageWidth, view.x));
+  view.y =
+    imageHeight <= height
+      ? (height - imageHeight) / 2
+      : Math.min(0, Math.max(height - imageHeight, view.y));
+}
+function fitView() {
+  if (!fullscreen.open || !fullscreenImage.naturalWidth) return;
+  const { width, height } = viewer.getBoundingClientRect();
+  view.fit = Math.min(
+    width / fullscreenImage.naturalWidth,
+    height / fullscreenImage.naturalHeight,
+  );
+  view.scale = view.fit;
+  clampView();
+  applyView();
+}
+function zoomAt(factor, pointX, pointY) {
+  const maxScale = Math.max(view.fit * 2, 1.5);
+  const scale = Math.min(maxScale, Math.max(view.fit, view.scale * factor));
+  const ratio = scale / view.scale;
+  view.x = pointX - (pointX - view.x) * ratio;
+  view.y = pointY - (pointY - view.y) * ratio;
+  view.scale = scale;
+  clampView();
+  applyView();
+}
+function zoomAtCenter(factor) {
+  const { width, height } = viewer.getBoundingClientRect();
+  zoomAt(factor, width / 2, height / 2);
+}
+function localPoint(event) {
+  const bounds = viewer.getBoundingClientRect();
+  return [event.clientX - bounds.left, event.clientY - bounds.top];
+}
+function showFullscreenImage() {
+  fullscreenImage.src = activeProject.images[imageIndex];
   fullscreenImage.alt = modalImage.alt;
+  fullscreenPrevious.hidden = fullscreenNext.hidden =
+    activeProject.images.length < 2;
+  if (fullscreenImage.complete) requestAnimationFrame(fitView);
+}
+fullscreenImage.addEventListener("load", fitView);
+window.addEventListener("resize", fitView);
+
+viewer.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+    zoomAt(Math.exp(-delta * 0.0015), ...localPoint(event));
+  },
+  { passive: false },
+);
+viewer.addEventListener("pointerdown", (event) => {
+  viewer.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  viewer.classList.add("is-dragging");
+  pinch = null;
+});
+viewer.addEventListener("pointermove", (event) => {
+  const last = pointers.get(event.pointerId);
+  if (!last) return;
+  const current = { x: event.clientX, y: event.clientY };
+  pointers.set(event.pointerId, current);
+  if (pointers.size === 1) {
+    view.x += current.x - last.x;
+    view.y += current.y - last.y;
+    clampView();
+    applyView();
+    return;
+  }
+  const [a, b] = [...pointers.values()];
+  const bounds = viewer.getBoundingClientRect();
+  const distance = Math.hypot(a.x - b.x, a.y - b.y);
+  const middle = {
+    x: (a.x + b.x) / 2 - bounds.left,
+    y: (a.y + b.y) / 2 - bounds.top,
+  };
+  if (pinch) {
+    view.x += middle.x - pinch.middle.x;
+    view.y += middle.y - pinch.middle.y;
+    zoomAt(distance / pinch.distance, middle.x, middle.y);
+  }
+  pinch = { distance, middle };
+});
+["pointerup", "pointercancel"].forEach((type) =>
+  viewer.addEventListener(type, (event) => {
+    pointers.delete(event.pointerId);
+    pinch = null;
+    if (!pointers.size) viewer.classList.remove("is-dragging");
+  }),
+);
+viewer.addEventListener("dblclick", (event) => {
+  if (view.scale > view.fit * 1.05) fitView();
+  else zoomAt(2.5, ...localPoint(event));
+});
+
+document.querySelector("#zoom-in-btn").addEventListener("click", () => zoomAtCenter(1.5));
+document.querySelector("#zoom-out-btn").addEventListener("click", () => zoomAtCenter(1 / 1.5));
+zoomLevel.addEventListener("click", fitView);
+fullscreenPrevious.addEventListener("click", () => {
+  previous.click();
+  showFullscreenImage();
+});
+fullscreenNext.addEventListener("click", () => {
+  next.click();
+  showFullscreenImage();
+});
+fullscreen.addEventListener("keydown", (event) => {
+  const actions = {
+    "+": () => zoomAtCenter(1.5),
+    "=": () => zoomAtCenter(1.5),
+    "-": () => zoomAtCenter(1 / 1.5),
+    0: fitView,
+    ArrowLeft: () => fullscreenPrevious.hidden || fullscreenPrevious.click(),
+    ArrowRight: () => fullscreenNext.hidden || fullscreenNext.click(),
+  };
+  if (!actions[event.key]) return;
+  event.preventDefault();
+  actions[event.key]();
+});
+
+document.querySelector("#expand-image").addEventListener("click", () => {
   fullscreen.showModal();
+  showFullscreenImage();
 });
 document
   .querySelector("#close-fullscreen-btn")
